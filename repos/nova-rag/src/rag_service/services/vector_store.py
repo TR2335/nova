@@ -30,6 +30,25 @@ METADATA_COLUMNS = ["file_id", "collection_id", "project_id"]
 VECTOR_SIZE = 1536
 
 
+def _invalidate_faiss(project_key=None):
+    """Best-effort in-process FAISS invalidation after PG writes.
+
+    Cross-process consistency relies on the rebuild TTL; PG back-check
+    in search guarantees deleted/cross-project ids are never returned.
+    """
+    try:
+        from .faiss_index_manager import get_faiss_index_manager
+
+        manager = get_faiss_index_manager()
+        if project_key:
+            manager.invalidate(project_key)
+        else:
+            for key in list(manager._indexes):
+                manager.invalidate(key)
+    except Exception:
+        pass
+
+
 class VectorStoreService:
     """Service for vector storage and retrieval operations."""
 
@@ -204,6 +223,7 @@ class VectorStoreService:
                     all_vector_ids.extend([""] * len(batch_documents))
 
             logger.info(f"Completed batch processing for project {project_key}: {len(all_vector_ids)} total documents processed")
+            _invalidate_faiss(locals().get("project_key"))
             return all_vector_ids
 
         except Exception as e:
@@ -267,6 +287,7 @@ class VectorStoreService:
             )
 
             logger.info(f"Added embedding for document {document_id}")
+            _invalidate_faiss(locals().get("project_key"))
             return vector_id
 
         except Exception as e:
@@ -323,6 +344,7 @@ class VectorStoreService:
                     all_vector_ids.extend([""] * len(batch_documents))
 
             logger.info(f"Completed batch processing: {len(all_vector_ids)} total documents processed")
+            _invalidate_faiss(locals().get("project_key"))
             return all_vector_ids
 
         except Exception as e:
@@ -532,6 +554,7 @@ class VectorStoreService:
             )
 
             logger.info(f"Deleted embedding for document {document_id}")
+            _invalidate_faiss()
             return True
 
         except Exception as e:
