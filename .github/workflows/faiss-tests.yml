@@ -1,0 +1,24 @@
+name: FAISS tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  faiss-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r repos/nova-rag/requirements.lock.txt
+          pip install pytest pytest-asyncio testcontainers httpx
+      - name: Verify FAISS is installed
+        run: python -c "import faiss; print('faiss', faiss.__version__)"
+      - name: Run FAISS tests
+        run: PYTHONPATH=repos/nova-rag/src python -m pytest repos/nova-rag/tests/test_faiss_index_manager.py repos/nova-rag/tests/test_search_faiss_fallback.py -q
