@@ -6,6 +6,10 @@ x-backend-env: &backend-env
   WATCHFILES_FORCE_POLLING: "true"
   POSTGRES_HOST: postgres
   REDIS_HOST: redis
+  FAISS_ENABLED: ${FAISS_ENABLED:-false}
+  FAISS_OVERFETCH: ${FAISS_OVERFETCH:-4}
+  FAISS_MAX_PROJECTS: ${FAISS_MAX_PROJECTS:-16}
+  FAISS_REBUILD_TTL_SECONDS: ${FAISS_REBUILD_TTL_SECONDS:-300}
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
 
 x-backend-dev: &backend-dev
