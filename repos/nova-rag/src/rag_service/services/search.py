@@ -108,7 +108,7 @@ class SearchService:
                             continue
                         _meta = dict(_info.get("metadata", {}) or {})
                         _meta["faiss"] = True
-                        _results.append(SearchResult(document_id=_doc_uuid, file_id=_info["file_id"], collection_id=_info.get("collection_id"), relevance_score=max(0.0, min(1.0, float(_score))), content_preview=self._create_content_preview(_info.get("content")), document_title=_info.get("document_title", "Unknown Document"), metadata=_meta, content_type=_info.get("content_type"), chunk_index=_info.get("chunk_index"), page_number=_info.get("page_number"), section_title=_info.get("section_title"), tags=_info.get("tags") or [], created_at=_info["created_at"]))
+                        _results.append(SearchResult(document_id=_doc_uuid, file_id=_info["file_id"], collection_id=_info.get("collection_id"), relevance_score=max(0.0, min(1.0, float(_score))), content_preview=self._create_content_preview(_info.get("content")), document_title=_info.get("document_title", "Unknown Document"), metadata=_meta, content_type=_info.get("content_type") or "paragraph", chunk_index=_info.get("chunk_index"), page_number=_info.get("page_number"), section_title=_info.get("section_title"), tags=_info.get("tags") if isinstance(_info.get("tags"), dict) else None, created_at=_info["created_at"]))
                         if len(_results) >= limit:
                             break
                     _results = filter_results_by_file_ids(_results, denied_file_ids)
