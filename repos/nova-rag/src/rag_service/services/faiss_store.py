@@ -15,7 +15,8 @@ from typing import Dict, List, Sequence, Tuple
 
 import faiss
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
+# scikit-learn is imported lazily inside TfidfEmbedder.fit so the
+# production FAISS path does not depend on it.
 
 from ..logging_config import get_logger
 
@@ -35,6 +36,8 @@ class TfidfEmbedder:
 
     def fit(self, corpus: Sequence[str]) -> "TfidfEmbedder":
         # 中文按单字切分 + 英文按词切分：analyzer=char 让"批量下单回单"能命中"批量下单、电子回单"
+        from sklearn.feature_extraction.text import TfidfVectorizer
+
         self._vec = TfidfVectorizer(
             max_features=self.max_features,
             analyzer="char",
