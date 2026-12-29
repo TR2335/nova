@@ -1,14 +1,26 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <!-- 
-    Logo 设计说明：
-    基于 Facebook Logo 的 "f" 字形进行垂直翻转（Vertically Flipped）得到的 "t"。
-    1. 风格：保留了 Facebook 图标的标志性特征——加粗的笔画（Bold Stroke）和紧凑的几何感。
-    2. 变形：
-       - 原 "f" 的平底变成了 "t" 的平顶。
-       - 原 "f" 的顶部曲线变成了 "t" 的底部尾巴（向右弯曲）。
-    3. 颜色：使用了 Facebook 品牌蓝 (#1877F2)，以体现原图的神韵。
-    -->
-    <path fill-rule="evenodd" clip-rule="evenodd" 
-    d="M160 60V180H100V270H160V330C160 407.32 222.68 470 300 470H350V380H300C272.386 380 250 357.614 250 330V270H350V180H250V60H160Z" 
-    fill="#1877F2"/>
+  <!--
+    NOVA 专属标志（2026-12-29）
+    - 蓝紫渐变圆角对话气泡 + 右下角气泡尾巴：智能客服 / 对话平台
+    - 白色几何 "N"：NOVA 首字母，粗笔画保证 32px 小尺寸清晰
+    - 右上角四角星芒：AI 智能感点缀
+  -->
+  <defs>
+    <linearGradient id="nova-grad" x1="40" y1="40" x2="472" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 对话气泡尾巴 -->
+  <path d="M344 430 L436 478 L418 418 Z" fill="url(#nova-grad)"/>
+
+  <!-- 圆角对话气泡主体 -->
+  <rect x="40" y="40" width="432" height="400" rx="104" fill="url(#nova-grad)"/>
+
+  <!-- 几何字母 N -->
+  <path d="M128 340 V140 H184 L328 292 V140 H384 V340 H328 L184 188 V340 Z" fill="#FFFFFF"/>
+
+  <!-- AI 星芒 -->
+  <path d="M404 78 L412 102 L436 110 L412 118 L404 142 L396 118 L372 110 L396 102 Z" fill="#FFFFFF" fill-opacity="0.92"/>
 </svg>

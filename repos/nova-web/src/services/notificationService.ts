@@ -332,7 +332,7 @@ class NotificationService {
       
       const notification = new Notification(senderName, {
         body: content,
-        icon: message.fromInfo?.avatar || '/logo.svg',
+        icon: message.fromInfo?.avatar || '/logo.svg?v=20261229',
         tag: `msg-${message.channelId}`, // 相同 tag 的通知会合并
         requireInteraction: false, // 自动关闭
         silent: true, // 我们自己控制声音
@@ -416,7 +416,7 @@ class NotificationService {
     try {
       const notification = new Notification('测试通知', {
         body: '这是一条测试通知，用于验证通知功能是否正常工作。',
-        icon: '/logo.svg',
+        icon: '/logo.svg?v=20261229',
         tag: 'test-notification',
         requireInteraction: false,
       });

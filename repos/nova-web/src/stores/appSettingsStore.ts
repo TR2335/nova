@@ -19,13 +19,18 @@ export const useAppSettingsStore = create<AppSettingsState>()(
       (set) => ({
         defaultLlmModel: null,
         defaultEmbeddingModel: null,
-        themeMode: 'system',
+        themeMode: 'dark',
         setDefaultLlmModel: (value) => set({ defaultLlmModel: value }, false, 'setDefaultLlmModel'),
         setDefaultEmbeddingModel: (value) => set({ defaultEmbeddingModel: value }, false, 'setDefaultEmbeddingModel'),
         setThemeMode: (mode) => set({ themeMode: mode }, false, 'setThemeMode'),
       }),
       {
         name: 'app-settings',
+        version: 2,
+        migrate: (persisted: any) => ({
+          ...(persisted || {}),
+          themeMode: 'dark',
+        }),
         partialize: (state) => ({
           defaultLlmModel: state.defaultLlmModel,
           defaultEmbeddingModel: state.defaultEmbeddingModel,

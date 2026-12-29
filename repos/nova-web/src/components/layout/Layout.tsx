@@ -37,13 +37,21 @@ const Layout: React.FC = () => {
   }, [hasInitialized, isCompleted, startPolling, stopPolling]);
 
   return (
-    <div className="bg-gray-100 dark:bg-gray-900 h-screen overflow-hidden font-sans antialiased">
-      <div className="flex h-full w-full">
+    <div className="nova-deep-space h-screen overflow-hidden font-sans antialiased relative">
+      <div className="nova-grid-overlay absolute inset-0 pointer-events-none" />
+      <div className="nova-aurora absolute inset-0 pointer-events-none overflow-hidden">
+        <span className="nova-aurora-orb nova-aurora-orb-1" />
+        <span className="nova-aurora-orb nova-aurora-orb-2" />
+        <span className="nova-aurora-orb nova-aurora-orb-3" />
+      </div>
+      <div className="flex h-full w-full relative z-10">
         {/* Sidebar Navigation */}
         <Sidebar />
 
         {/* Main Content */}
-        <Outlet />
+        <div className="flex-1 min-w-0 h-full flex flex-col relative nova-content-shell">
+          <Outlet />
+        </div>
       </div>
 
       {/* Onboarding Welcome Modal */}

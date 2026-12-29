@@ -177,5 +177,9 @@ node_modules/
 
 # 本地备份与重复副本
 *.bak*
+*.uibak
+*.dualbak
+*.glassbak
+*.miora
 jh/
 repos/nova-api;C/

@@ -65,7 +65,8 @@ export const uploadFileWithProgress = (
       formData.append('language', options.language);
     }
     if (options.tags?.length) {
-      formData.append('tags', JSON.stringify(options.tags));
+      // 后端 /v1/rag/files 期望逗号分隔字符串（非 JSON 数组）
+      formData.append('tags', options.tags.join(','));
     }
 
     // Create XMLHttpRequest for progress tracking

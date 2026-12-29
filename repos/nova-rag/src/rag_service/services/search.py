@@ -444,6 +444,16 @@ class SearchService:
             if final_docs:
                 final_docs, rerank_applied = await self._apply_rerank(query, final_docs, limit)
 
+            # 4.5 D8: cluster dedupe via回迁适配层（异常安全降级，不改拒答置信度口径）
+            try:
+                from .enhancement_adapter import enhance_search_results
+                _enhanced = await enhance_search_results(
+                    final_docs, query, enable_cluster=True, enable_rerank=False
+                )
+                final_docs = _enhanced["results"]
+            except Exception:
+                pass
+
             self._attach_citations(final_docs, query)
 
             # Refusal decision uses the raw semantic similarity when available

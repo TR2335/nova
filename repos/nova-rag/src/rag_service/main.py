@@ -149,6 +149,18 @@ def create_app() -> FastAPI:
             "health_check": "/health",
         }
 
+    # RAG 测试页（2026-12-28）：同源挂载 chuank 测试台，后端默认指向本地 8765 测试服务
+    from pathlib import Path
+    from fastapi.responses import HTMLResponse
+
+    @app.get("/rag-test", include_in_schema=False, response_class=HTMLResponse)
+    async def rag_test_page():
+        """Serve the standalone RAG test console."""
+        page = Path(__file__).resolve().parent / "static" / "rag_test.html"
+        if not page.exists():
+            raise HTTPException(status_code=404, detail="RAG test page not found")
+        return HTMLResponse(page.read_text(encoding="utf-8"))
+
     return app
 
 

@@ -28,6 +28,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     path: '/knowledge'
   },
   {
+    id: 'ragIngest',
+    title: 'navigation.ragIngest',
+    icon: 'Database',
+    path: '/knowledge/ingest'
+  },
+  {
     id: 'channels',
     title: 'navigation.channels',
     icon: 'Platform',

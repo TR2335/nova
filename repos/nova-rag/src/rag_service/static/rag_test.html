@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RAG 引擎测试台 · chuank</title>
+<style>
+:root{
+  --bg:#0b0e14; --panel:#141923; --panel2:#1b2230; --line:#283244;
+  --text:#e8edf7; --muted:#8d9bb5; --accent:#22e3b3; --accent2:#7b6bff;
+  --warn:#ffb454; --danger:#ff5d7a; --mark:#ffe066;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 15% -10%,#172338 0%,transparent 60%),
+radial-gradient(900px 500px at 95% 0%,#251a3d 0%,transparent 55%),var(--bg);
+color:var(--text);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;min-height:100vh}
+a{color:var(--accent)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 26px;border-bottom:1px solid var(--line);background:#0e131ce0;backdrop-filter:blur(8px)}
+.logo{font-size:19px;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+.logo b{color:var(--accent);text-shadow:0 0 18px #22e3b355}
+.tag{font-size:11px;padding:3px 9px;border:1px solid var(--accent2);border-radius:999px;color:#b9b0ff;background:#7b6bff18}
+.status{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.status span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.status em{font-style:normal;color:var(--accent);font-weight:700}
+main{display:grid;grid-template-columns:300px minmax(480px,1fr) 310px;gap:16px;padding:18px 26px 40px;max-width:1800px;margin:0 auto}
+@media(max-width:1180px){main{grid-template-columns:1fr 1fr}.col-mid{grid-column:1/-1;order:-1}}
+@media(max-width:720px){main{grid-template-columns:1fr;padding:12px}}
+.card{background:linear-gradient(180deg,#171d29,#121722);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 10px 30px #0003}
+.card h2{margin:0 0 12px;font-size:14px;letter-spacing:.6px;color:#cfe0ff;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:4px;height:15px;border-radius:3px;background:linear-gradient(var(--accent),var(--accent2))}
+textarea,input[type=text]{width:100%;background:#0c111a;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;font:13px/1.5 inherit;outline:none}
+textarea:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 2px #22e3b322}
+textarea{min-height:104px;resize:vertical}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:8px 13px;font:13px inherit;transition:.15s}
+button:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+button.primary{background:linear-gradient(135deg,#22e3b3,#3ad0ff);color:#08111a;font-weight:800;border:none}
+button.primary:hover{filter:brightness(1.08);color:#08111a}
+button.ghost{background:transparent;font-size:12px;padding:5px 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:5px 0;border-bottom:1px dashed #263044}
+.kv b{color:var(--text)}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;background:#22e3b318;color:var(--accent);border:1px solid #22e3b344}
+.pill.refuse{background:#ff5d7a18;color:var(--danger);border-color:#ff5d7a44}
+.pill.warn{background:#ffb45418;color:var(--warn);border-color:#ffb45444}
+.hit{background:#0e1420;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:10px 12px;margin:9px 0}
+.hit .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-bottom:5px}
+.hit .body{font-size:13px;color:#dde6f6}
+mark{background:var(--mark);color:#1a1200;border-radius:3px;padding:0 2px}
+.stage{display:flex;align-items:center;gap:8px;font-size:12px;padding:6px 0;border-bottom:1px dashed #263044}
+.stage .name{font-weight:700;color:var(--accent);min-width:74px}
+.stage .num{color:var(--muted);margin-left:auto}
+.md{background:#0c111a;border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;font-size:12.5px;color:#d7e3f7;max-height:220px;overflow:auto}
+.rec{font-size:12px;color:var(--muted);padding:4px 0;border-bottom:1px dashed #263044}
+.rec b{color:#b9b0ff}
+.hint{font-size:11.5px;color:var(--muted);margin-top:8px}
+.err{color:var(--danger);font-size:12px;margin-top:8px}
+.drop{border:1.5px dashed #3b4d6e;border-radius:12px;padding:18px 12px;text-align:center;cursor:pointer;background:#0e1522;transition:.15s;margin-bottom:6px}
+.drop:hover,.drop.drag{border-color:var(--accent);background:#22e3b310}
+.drop .big{font-size:22px;color:var(--accent);font-weight:800}
+.file-item{display:flex;justify-content:space-between;gap:6px;font-size:12px;padding:4px 6px;background:#101826;border-radius:6px;margin-top:4px;color:var(--text)}
+.file-ok{font-size:12px;padding:5px 8px;border-radius:7px;background:#22e3b314;border:1px solid #22e3b333;color:var(--accent);margin-top:5px}
+.file-fail{font-size:12px;padding:5px 8px;border-radius:7px;background:#ff5d7a14;border:1px solid #ff5d7a33;color:var(--danger);margin-top:5px}
+.divider{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;margin:14px 0 10px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.hide{display:none}
+footer{text-align:center;color:var(--muted);font-size:11.5px;padding:0 20px 26px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">◈ <b>RAG</b> 引擎测试台 <span class="tag">chuank · D8 实链</span></div>
+  <div class="status">
+    <span>文档 <em id="st-docs">-</em></span>
+    <span>切块 <em id="st-chunks">-</em></span>
+    <span>评测用例 <em id="st-eval">-</em></span>
+    <span>反馈 <em id="st-fb">-</em></span>
+  </div>
+</header>
+
+<main>
+  <!-- 左：文档入库 -->
+  <section class="card">
+    <h2>文档入库（多格式）</h2>
+    <div class="drop" id="dropzone">
+      <div class="big">⬆ 文件上传</div>
+      <div style="margin-top:4px;font-weight:600">点击选择 或 拖拽文件到这里</div>
+      <div class="hint" style="margin-top:4px">支持 PDF / Word(.docx) / Excel(.xlsx)<br/>Markdown / TXT / CSV / HTML / JSON</div>
+    </div>
+    <input id="file-input" type="file" multiple class="hide" accept=".pdf,.docx,.xlsx,.csv,.tsv,.md,.markdown,.txt,.html,.htm,.json" />
+    <div id="file-list"></div>
+    <div class="row">
+      <button class="primary" id="btn-upload">上传并解析入库</button>
+    </div>
+    <div id="upload-result"></div>
+    <label class="hint" style="margin-top:10px">可见身份（逗号分隔，留空 = 公开；填写后仅这些身份可见）</label>
+    <input id="acl-principals" type="text" placeholder="例如：hr,admin（留空公开）" />
+
+    <div class="divider">或者手动粘贴文本</div>
+    <label class="hint">文档名（同名会更新原文档）</label>
+    <input id="doc-name" type="text" placeholder="例如：售后政策.md" value="测试文档.md" />
+    <label class="hint" style="margin-top:6px">正文内容</label>
+    <textarea id="doc-content" placeholder="输入要入库的文档正文...">企业配送支持批量下单和电子回单下载，客服热线 400-800-1234。</textarea>
+    <div class="row">
+      <button id="btn-ingest">文本入库（追加）</button>
+      <button id="btn-reset">恢复示例文档</button>
+    </div>
+    <div class="hint">入库走真实链路：格式魔数识别 → 解析清洗 → 段落切块 → FAISS 向量 + ACL。上传/粘贴均为<strong>追加模式</strong>；点「恢复示例文档」会还原初始 3 篇并清空反馈。</div>
+    <div id="ingest-msg" class="err"></div>
+  </section>
+
+  <!-- 中：查询与结果 -->
+  <section class="card col-mid">
+    <h2>检索测试</h2>
+    <div style="display:flex;gap:8px">
+      <input id="query" type="text" placeholder="输入问题，例如：电子回单怎么下载？" value="电子回单" />
+      <button class="primary" id="btn-search" style="white-space:nowrap">检索</button>
+    </div>
+    <div class="row" style="margin-top:8px;align-items:center">
+      <label class="hint" style="margin:0">访问身份</label>
+      <input id="principal" type="text" value="public" style="max-width:130px;padding:5px 10px" />
+      <span class="hint">默认 public 只能看公开文档；改成 hr / admin 可测私有文档</span>
+    </div>
+    <div class="row">
+      <button class="ghost" data-q="电子回单">电子回单</button>
+      <button class="ghost" data-q="司机评价">司机评价</button>
+      <button class="ghost" data-q="发票">发票</button>
+      <button class="ghost" data-q="天气怎么样">天气怎么样（测拒答）</button>
+      <label class="hint" style="margin-left:auto;display:flex;align-items:center;gap:5px">
+        <input type="checkbox" id="with-eval" checked /> 带评测
+      </label>
+    </div>
+    <div id="search-err" class="err"></div>
+
+    <div id="result" class="hide">
+      <div class="row" style="margin-top:14px">
+        <span class="pill" id="p-refusal">OK</span>
+        <span class="pill" id="p-hits">0 命中</span>
+        <span class="pill warn" id="p-conf">置信度 0</span>
+        <span class="pill" id="p-rewrite">改写: -</span>
+      </div>
+      <h2 style="margin-top:18px">命中片段</h2>
+      <div id="hits"></div>
+      <h2 style="margin-top:16px">溯源引用（高亮）</h2>
+      <div class="md" id="markdown"></div>
+      <div id="recs"></div>
+    </div>
+  </section>
+
+  <!-- 右：阶段轨迹 / 拒答 / 评测 / 反馈 -->
+  <section class="card">
+    <h2>五阶段轨迹</h2>
+    <div id="stages"><div class="hint">尚未检索</div></div>
+    <h2 style="margin-top:18px">拒答决策</h2>
+    <div id="decision" class="hint">尚未检索</div>
+    <h2 style="margin-top:18px">评测报告</h2>
+    <div id="eval" class="hint">勾选「带评测」后检索显示 MRR / Recall / NDCG</div>
+    <h2 style="margin-top:18px">反馈转用例</h2>
+    <div class="row">
+      <button id="btn-up">👍 赞</button>
+      <button id="btn-down">👎 踩</button>
+    </div>
+    <div class="hint" id="fb-msg">对首条命中点赞/点踩，自动转成评测用例</div>
+    <div class="hint" style="margin-top:14px">后端地址（可改）</div>
+    <input id="api-input" type="text" value="http://127.0.0.1:8765" />
+    <div class="hint" id="api-base">当前：http://127.0.0.1:8765</div>
+  </section>
+</main>
+
+<footer>RAG 引擎测试台 · 多格式解析入库（PDF/DOCX/XLSX/MD/TXT/HTML/CSV/JSON） · 五阶段 fusion → acl → rerank → cluster → recommend · 溯源 / 拒答 / 评测 / 反馈闭环</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let API = ($('api-input')?.value || 'http://127.0.0.1:8765').replace(/\/$/, '');
+let lastHits = [], lastQuery = '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path, body) {
+  const r = await fetch(API + path, {
+    method: body ? 'POST' : 'GET',
+    headers: body ? {'Content-Type':'application/json'} : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || '请求失败');
+  return j;
+}
+async function status() {
+  try {
+    const s = await api('/api/status');
+    $('st-docs').textContent = s.docs.documents;
+    $('st-chunks').textContent = s.docs.chunks;
+    $('st-eval').textContent = s.eval_cases;
+    $('st-fb').textContent = s.feedbacks;
+    $('api-base').textContent = '当前：' + API;
+  } catch (e) { $('search-err').textContent = '无法连接后端，请先运行 rag_test_server.py'; }
+}
+async function ingest(reset) {
+  $('ingest-msg').textContent = '';
+  try {
+    const who = ($('acl-principals').value || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
+    const doc = {
+      doc_id: 'custom-' + Date.now(),
+      source: $('doc-name').value || 'custom.md',
+      metadata: {section_title:'自定义文档'},
+      content: $('doc-content').value
+    };
+    if (who.length) doc.acl = {public:false, principals:who};
+    const body = reset ? {} : {documents:[doc]};
+    const j = await api(reset ? '/api/reset' : '/api/ingest', body);
+    $('ingest-msg').style.color = 'var(--accent)';
+    $('ingest-msg').textContent = `入库成功：${j.stats.documents} 篇 / ${j.stats.chunks} 块`;
+    status();
+  } catch (e) { $('ingest-msg').style.color='var(--danger)'; $('ingest-msg').textContent = e.message; }
+}
+async function search() {
+  const q = $('query').value.trim();
+  $('search-err').textContent = '';
+  if (!q) return;
+  try {
+    const j = await api('/api/search', {query:q, principal:($('principal').value || 'public').trim(), with_eval:$('with-eval').checked});
+    lastQuery = q; lastHits = j.hits;
+    $('result').classList.remove('hide');
+    const s = j.summary, d = j.refusal;
+    $('p-refusal').textContent = d.should_refuse ? '拒答:' + d.reason_code : 'OK · 可回答';
+    $('p-refusal').className = 'pill' + (d.should_refuse ? ' refuse' : '');
+    $('p-hits').textContent = s.hits + ' 命中 / ' + s.clusters + ' 簇';
+    $('p-conf').textContent = '置信度 ' + d.confidence;
+    $('p-rewrite').textContent = '改写: ' + s.rewritten_query;
+    $('hits').innerHTML = j.hits.length ? j.hits.map((h,i) => `
+      <div class="hit">
+        <div class="meta"><span>#${i+1}</span><span>${esc(h.source||'-')}</span>
+        <span>P${esc(h.page_number??'-')}</span><span>${esc(h.section_title||'-')}</span>
+        <span>RRF ${h.score}</span><span>余弦 ${h.confidence}</span></div>
+        <div class="body">${esc(h.content)}</div>
+      </div>`).join('') : '<div class="hint">无命中片段</div>';
+    $('markdown').innerHTML = j.markdown ? j.markdown.replace(/</g,'&lt;').replace(/&lt;mark&gt;/g,'<mark>').replace(/&lt;\/mark&gt;/g,'</mark>') : esc(j.markdown);
+    $('stages').innerHTML = j.stages.map(x => `<div class="stage"><span class="name">${esc(x.name)}</span>
+      <span>${x.in} → ${x.out}</span><span class="num">${x.ms} ms</span></div>`).join('');
+    $('decision').innerHTML = `<div class="kv"><span>reason_code</span><b>${esc(d.reason_code)}</b></div>
+      <div class="kv"><span>confidence</span><b>${d.confidence}</b></div>
+      <div class="kv"><span>hit_count</span><b>${d.hit_count}</b></div>
+      <div class="hint">${esc(d.reply || '证据充分，可回答')}</div>`;
+    const e = j.eval_report;
+    $('eval').innerHTML = e && e.cases ? `
+      <div class="kv"><span>用例数</span><b>${e.cases}</b></div>
+      <div class="kv"><span>MRR</span><b>${e.mrr ?? '-'}</b></div>
+      <div class="kv"><span>Recall@5</span><b>${e['recall@5'] ?? '-'}</b></div>
+      <div class="kv"><span>NDCG@5</span><b>${e['ndcg@5'] ?? '-'}</b></div>
+      <div class="kv"><span>命中率</span><b>${e.hit_rate ?? '-'}</b></div>` : '<div class="hint">本次未跑评测</div>';
+    $('recs').innerHTML = j.recommendations.length ? '<h2 style="margin-top:16px">相似推荐</h2>' +
+      j.recommendations.map(r => `<div class="rec"><b>${esc(r.chunk_id)}</b> · ${r.score} · ${esc(r.reason)}</div>`).join('') : '';
+  } catch (e) { $('search-err').textContent = e.message; }
+}
+async function feedback(vote) {
+  if (!lastHits.length) { $('fb-msg').textContent = '请先检索出命中片段'; return; }
+  try {
+    const j = await api('/api/feedback', {query:lastQuery, doc_id:lastHits[0].document_id, vote});
+    $('fb-msg').textContent = `已记录 ${vote}，评测用例 ${j.eval_cases} 条`;
+    status();
+  } catch (e) { $('fb-msg').textContent = e.message; }
+}
+let pendingFiles = [];
+function addFiles(list) {
+  for (const f of list) {
+    if (!pendingFiles.some(x => x.name === f.name && x.size === f.size)) pendingFiles.push(f);
+  }
+  $('file-list').innerHTML = pendingFiles.map(f =>
+    `<div class="file-item"><span>${esc(f.name)}</span><span>${(f.size/1024).toFixed(1)} KB</span></div>`).join('');
+}
+$('dropzone').onclick = () => $('file-input').click();
+$('file-input').onchange = e => addFiles(e.target.files);
+$('dropzone').addEventListener('dragover', e => { e.preventDefault(); $('dropzone').classList.add('drag'); });
+$('dropzone').addEventListener('dragleave', () => $('dropzone').classList.remove('drag'));
+$('dropzone').addEventListener('drop', e => {
+  e.preventDefault(); $('dropzone').classList.remove('drag'); addFiles(e.dataTransfer.files);
+});
+function toBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+async function uploadFiles() {
+  $('ingest-msg').textContent = '';
+  if (!pendingFiles.length) { $('ingest-msg').style.color='var(--danger)'; $('ingest-msg').textContent = '请先点击或拖拽选择文件'; return; }
+  $('upload-result').innerHTML = '<div class="hint">解析与向量化中...</div>';
+  try {
+    const files = [];
+    for (const f of pendingFiles) files.push({name: f.name, data_base64: await toBase64(f)});
+    const who = ($('acl-principals').value || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
+    const j = await api('/api/ingest-files', {files, acl_principals: who});
+    $('upload-result').innerHTML = j.results.map(r => r.ok
+      ? `<div class="file-ok">✔ ${esc(r.name)} [${esc(r.format)}] ${r.chars} 字</div>`
+      : `<div class="file-fail">✘ ${esc(r.name)}：${esc(r.error)}</div>`).join('');
+    pendingFiles = []; $('file-list').innerHTML = ''; $('file-input').value = '';
+    status();
+  } catch (e) {
+    $('upload-result').innerHTML = `<div class="file-fail">${esc(e.message)}</div>`;
+  }
+}
+$('btn-upload').onclick = uploadFiles;
+$('btn-ingest').onclick = () => ingest(false);
+$('btn-reset').onclick = () => ingest(true);
+$('btn-search').onclick = search;
+$('query').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+$('api-input').addEventListener('change', () => { API = $('api-input').value.trim().replace(/\/$/, ''); status(); });
+$('btn-up').onclick = () => feedback('up');
+$('btn-down').onclick = () => feedback('down');
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('query').value = b.dataset.q; search(); });
+status();
+</script>
+</body>
+</html>

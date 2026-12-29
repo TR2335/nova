@@ -32,6 +32,8 @@ langchain-openai = "^0.3.30"
 openai = "^1.0.0"
 # Vector database
 pgvector = "^0.2.4"
+faiss-cpu = "^1.8.0"  # D7 回迁：chuank FAISS 向量召回模块
+numpy = "^1.26.0"     # D7 回迁：FAISS 向量运算
 # Task queue and caching
 redis = "^5.0.1"
 celery = "^5.3.4"

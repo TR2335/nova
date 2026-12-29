@@ -29,6 +29,7 @@ const PlatformPlaceholder: React.FC = () => {
   );
 };
 import KnowledgeBase from '../pages/KnowledgeBase';
+import RagDataIngest from '../pages/RagDataIngest';
 import KnowledgeBaseDetail from '../pages/KnowledgeBaseDetail';
 import WebsiteKnowledgeBaseDetail from '../pages/WebsiteKnowledgeBaseDetail';
 import QAKnowledgeBaseDetail from '../pages/QAKnowledgeBaseDetail';
@@ -161,6 +162,10 @@ export const router = createBrowserRouter([
       {
         path: 'knowledge',
         element: <KnowledgeBase/>
+      },
+      {
+        path: 'knowledge/ingest',
+        element: <RagDataIngest/>
       },
       {
         path: 'knowledge/:id',

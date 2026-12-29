@@ -250,3 +250,400 @@ body {
 .react-flow__node.selected {
   box-shadow: none !important;
 }
+
+/* ============================================================
+   NOVA Deep Space UI — 2026-12-29
+   深空科技视觉语言：深空底色 / 蓝紫霓虹 / 玻璃拟态 / SVG 几何装饰
+   ============================================================ */
+
+@keyframes nova-float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+
+@keyframes nova-pulse-glow {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.06); }
+}
+
+@keyframes nova-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes nova-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+@keyframes nova-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.nova-animate-float { animation: nova-float 8s ease-in-out infinite; }
+.nova-animate-glow { animation: nova-pulse-glow 6s ease-in-out infinite; }
+.nova-animate-orbit { animation: nova-orbit 48s linear infinite; transform-origin: center; }
+.nova-animate-rise { animation: nova-rise 0.6s ease-out both; }
+
+.nova-deep-space {
+  background:
+    radial-gradient(ellipse 80% 55% at 18% 12%, rgba(37, 99, 235, 0.22), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 88% 82%, rgba(124, 58, 237, 0.20), transparent 62%),
+    radial-gradient(ellipse 40% 35% at 55% 50%, rgba(14, 165, 233, 0.08), transparent 70%),
+    linear-gradient(155deg, #050816 0%, #080d20 45%, #0b0a1f 100%);
+}
+
+.nova-grid-overlay {
+  background-image:
+    linear-gradient(rgba(96, 165, 250, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96, 165, 250, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%);
+}
+
+.nova-glass {
+  background: linear-gradient(145deg, rgba(18, 26, 54, 0.82), rgba(11, 16, 38, 0.72));
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(129, 140, 248, 0.16);
+  box-shadow:
+    0 24px 70px -20px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.nova-gradient-text {
+  background: linear-gradient(100deg, #60a5fa 0%, #a78bfa 50%, #e879f9 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nova-shimmer 8s linear infinite;
+}
+
+.nova-gradient-button {
+  background: linear-gradient(100deg, #2563eb 0%, #7c3aed 55%, #9333ea 100%);
+  background-size: 200% auto;
+  box-shadow: 0 8px 28px -6px rgba(99, 102, 241, 0.55), inset 0 1px 0 rgba(255,255,255,0.18);
+  transition: background-position 0.35s ease, box-shadow 0.25s ease, transform 0.15s ease;
+}
+.nova-gradient-button:hover:not(:disabled) {
+  background-position: right center;
+  box-shadow: 0 12px 36px -6px rgba(139, 92, 246, 0.7), inset 0 1px 0 rgba(255,255,255,0.24);
+  transform: translateY(-1px);
+}
+.nova-gradient-button:active:not(:disabled) { transform: translateY(0); }
+
+.nova-input {
+  background: rgba(8, 13, 32, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.nova-input::placeholder { color: rgba(148, 163, 184, 0.5); }
+.nova-input:focus {
+  outline: none;
+  border-color: rgba(129, 140, 248, 0.65);
+  background: rgba(10, 16, 40, 0.9);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14), 0 0 22px -6px rgba(99, 102, 241, 0.35);
+}
+
+.nova-rail {
+  background: linear-gradient(180deg, rgba(9, 14, 34, 0.96), rgba(7, 10, 26, 0.98));
+  border-right: 1px solid rgba(129, 140, 248, 0.12);
+  box-shadow: 8px 0 32px -18px rgba(0, 0, 0, 0.8);
+}
+
+.nova-nav-item {
+  position: relative;
+  color: #94a3b8;
+  transition: all 0.22s ease;
+}
+.nova-nav-item::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%) scaleY(0);
+  width: 3px;
+  height: 22px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #60a5fa, #a78bfa);
+  box-shadow: 0 0 12px rgba(129, 140, 248, 0.8);
+  transition: transform 0.22s ease;
+}
+.nova-nav-item.active::before { transform: translateY(-50%) scaleY(1); }
+.nova-nav-item.active {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(124, 58, 237, 0.22));
+  border-color: rgba(139, 92, 246, 0.38);
+  color: #e0e7ff;
+  box-shadow: 0 0 24px -8px rgba(99, 102, 241, 0.65), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.nova-nav-item:not(.active):hover {
+  background: rgba(99, 102, 241, 0.10);
+  color: #c7d2fe;
+}
+
+/* 深空模式下统一业务区底色：将 Tailwind 灰阶偏蓝紫，与登录页深空底色一致 */
+html.dark {
+  --color-gray-950: oklch(12% 0.040 268);
+  --color-gray-900: oklch(19% 0.048 268);
+  --color-gray-800: oklch(26% 0.048 268);
+  --color-gray-700: oklch(35% 0.042 268);
+}
+html.dark body { background: #050816; }
+
+/* ============================================================
+   NOVA GlassMotion Layer — 2026-12-29
+   全站玻璃拟态 + 动态极光 / 悬停浮起 / 页面入场 / 流光呼吸
+   ============================================================ */
+
+@keyframes nova-aurora-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(7vw, 5vh, 0) scale(1.18); opacity: 0.85; }
+}
+@keyframes nova-aurora-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); opacity: 0.45; }
+  50% { transform: translate3d(-8vw, -6vh, 0) scale(0.92); opacity: 0.75; }
+}
+@keyframes nova-aurora-drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.95); opacity: 0.35; }
+  50% { transform: translate3d(5vw, -8vh, 0) scale(1.12); opacity: 0.6; }
+}
+@keyframes nova-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes nova-sheen {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  100% { transform: translateX(220%) skewX(-20deg); }
+}
+@keyframes nova-breathe {
+  0%, 100% { box-shadow: 0 0 22px -8px rgba(99, 102, 241, 0.55), inset 0 1px 0 rgba(255,255,255,0.08); }
+  50% { box-shadow: 0 0 32px -6px rgba(139, 92, 246, 0.85), inset 0 1px 0 rgba(255,255,255,0.14); }
+}
+
+/* 动态极光光斑（在深空背景之上、内容之下缓慢漂移） */
+.nova-aurora-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  will-change: transform, opacity;
+}
+.nova-aurora-orb-1 {
+  width: 46vw; height: 46vw; max-width: 720px; max-height: 720px;
+  top: 4%; left: 16%;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.55), rgba(99, 102, 241, 0.20) 50%, transparent 72%);
+  animation: nova-aurora-drift-a 22s ease-in-out infinite;
+}
+.nova-aurora-orb-2 {
+  width: 42vw; height: 42vw; max-width: 660px; max-height: 660px;
+  bottom: 2%; right: 6%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.50), rgba(217, 70, 239, 0.18) 50%, transparent 72%);
+  animation: nova-aurora-drift-b 28s ease-in-out infinite;
+}
+.nova-aurora-orb-3 {
+  width: 30vw; height: 30vw; max-width: 480px; max-height: 480px;
+  top: 38%; left: 52%;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.34), transparent 70%);
+  animation: nova-aurora-drift-c 34s ease-in-out infinite;
+}
+
+/* 页面切换柔和入场 */
+.nova-content-shell > * {
+  animation: nova-page-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 玻璃面板：高光内边 + 柔和投影 + 背景模糊 */
+.nova-glass { position: relative; }
+.nova-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,0.08) 0%, transparent 35%, transparent 70%, rgba(167,139,250,0.06) 100%);
+  opacity: 0.7;
+}
+.nova-glass:hover::after { opacity: 1; }
+
+/* 流光扫过效果（玻璃按钮 / 登录卡） */
+.nova-gradient-button { position: relative; overflow: hidden; }
+.nova-gradient-button::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 0; width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+  pointer-events: none;
+}
+.nova-gradient-button:hover::before { animation: nova-sheen 0.75s ease-out; }
+
+/* 侧边栏激活项呼吸光 */
+.nova-nav-item.active { animation: nova-breathe 4s ease-in-out infinite; }
+
+/* 深空模式下业务容器的统一玻璃质感（只作用于半透明面板，避免影响表单/图标） */
+html.dark .nova-content-shell [class*="backdrop-blur"],
+html.dark .nova-content-shell [class*="bg-white/"],
+html.dark .nova-content-shell [class*="bg-gray-800/"],
+html.dark .nova-content-shell [class*="bg-gray-900/"] {
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), inset 0 0 0 1px rgba(148, 163, 184, 0.07), 0 12px 34px -16px rgba(0, 0, 0, 0.75);
+}
+
+/* 卡片悬停轻微浮起 + 边框点亮 */
+html.dark .nova-content-shell [class*="rounded-xl"][class*="border"]:hover,
+html.dark .nova-content-shell [class*="rounded-2xl"][class*="border"]:hover {
+  border-color: rgba(129, 140, 248, 0.32);
+  transform: translateY(-2px);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+/* 顶栏与列表头的玻璃高光 */
+html.dark .nova-content-shell header[class*="backdrop-blur"] {
+  border-bottom-color: rgba(129, 140, 248, 0.14);
+}
+
+/* 减少动效偏好下关闭动画 */
+@media (prefers-reduced-motion: reduce) {
+  .nova-aurora-orb, .nova-content-shell > *, .nova-nav-item.active,
+  .nova-gradient-text, .nova-animate-float, .nova-animate-glow, .nova-animate-orbit,
+  .nova-animate-rise { animation: none !important; }
+}
+
+/* 提升玻璃通透度：让漂移极光透过业务面板 */
+html.dark .nova-content-shell [class*="bg-gray-800/80"] { background-color: rgba(17, 24, 48, 0.52) !important; }
+html.dark .nova-content-shell [class*="bg-gray-800/90"] { background-color: rgba(17, 24, 48, 0.62) !important; }
+html.dark .nova-content-shell [class*="bg-gray-800/50"] { background-color: rgba(17, 24, 48, 0.34) !important; }
+html.dark .nova-content-shell [class*="bg-white/80"] { background-color: rgba(22, 30, 60, 0.52) !important; }
+html.dark .nova-content-shell [class*="bg-white/90"] { background-color: rgba(22, 30, 60, 0.62) !important; }
+html.dark .nova-content-shell [class*="bg-gray-900/80"] { background-color: rgba(9, 14, 34, 0.58) !important; }
+
+/* ============================================================
+   NOVA Dual-Theme Glass — 浅色 / 深色同款玻璃极光质感
+   登录页固定深空品牌画布；工作台随主题切换明/暗极光玻璃
+   ============================================================ */
+
+/* 登录页：始终深空（两种主题下都是品牌门面） */
+.nova-login-canvas {
+  background:
+    radial-gradient(ellipse 80% 55% at 18% 12%, rgba(37, 99, 235, 0.22), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 88% 82%, rgba(124, 58, 237, 0.20), transparent 62%),
+    linear-gradient(155deg, #050816 0%, #080d20 45%, #0b0a1f 100%) !important;
+}
+
+/* 浅色工作台：明亮极光玻璃画布 */
+html:not(.dark) .nova-deep-space:not(.nova-login-canvas) {
+  background:
+    radial-gradient(ellipse 75% 55% at 12% 8%, rgba(96, 165, 250, 0.20), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 90% 88%, rgba(167, 139, 250, 0.18), transparent 62%),
+    radial-gradient(ellipse 45% 40% at 55% 45%, rgba(56, 189, 248, 0.10), transparent 72%),
+    linear-gradient(155deg, #f1f5ff 0%, #eef2ff 48%, #f5f0ff 100%);
+}
+html:not(.dark) body { background: #f1f5ff; }
+
+/* 浅色网格 */
+html:not(.dark) .nova-grid-overlay {
+  background-image:
+    linear-gradient(rgba(99, 102, 241, 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99, 102, 241, 0.085) 1px, transparent 1px);
+}
+
+/* 浅色极光球（柔和蓝紫青） */
+html:not(.dark) .nova-aurora-orb-1 {
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.42), rgba(99, 102, 241, 0.18) 52%, transparent 72%);
+}
+html:not(.dark) .nova-aurora-orb-2 {
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.40), rgba(217, 70, 239, 0.16) 52%, transparent 72%);
+}
+html:not(.dark) .nova-aurora-orb-3 {
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.28), transparent 70%);
+}
+
+/* 浅色玻璃导轨 */
+html:not(.dark) .nova-rail {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(241, 245, 255, 0.82));
+  border-right: 1px solid rgba(99, 102, 241, 0.14);
+  box-shadow: 6px 0 28px -18px rgba(79, 70, 229, 0.35);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+html:not(.dark) .nova-nav-item { color: #64748b; }
+html:not(.dark) .nova-nav-item.active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(139, 92, 246, 0.14));
+  border-color: rgba(99, 102, 241, 0.30);
+  color: #4338ca;
+  box-shadow: 0 0 20px -8px rgba(99, 102, 241, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+html:not(.dark) .nova-nav-item:not(.active):hover {
+  background: rgba(99, 102, 241, 0.08);
+  color: #4f46e5;
+}
+html:not(.dark) .nova-nav-item.active::before {
+  background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.6);
+}
+
+@keyframes nova-breathe-light {
+  0%, 100% { box-shadow: 0 0 18px -8px rgba(99, 102, 241, 0.35), inset 0 1px 0 rgba(255,255,255,0.8); }
+  50% { box-shadow: 0 0 26px -6px rgba(139, 92, 246, 0.6), inset 0 1px 0 rgba(255,255,255,0.95); }
+}
+html:not(.dark) .nova-nav-item.active { animation: nova-breathe-light 4s ease-in-out infinite; }
+
+/* 浅色工作台玻璃面板（仅主框架内，不动登录页深空玻璃卡） */
+html:not(.dark) .nova-content-shell .nova-glass {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(248, 250, 255, 0.66));
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 20px 50px -24px rgba(79, 70, 229, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+html:not(.dark) .nova-content-shell .nova-glass::after {
+  background: linear-gradient(115deg, rgba(255,255,255,0.7) 0%, transparent 40%, transparent 70%, rgba(139,92,246,0.05) 100%);
+}
+html:not(.dark) .nova-content-shell .nova-input {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(148, 163, 184, 0.30);
+  color: #1e293b;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+html:not(.dark) .nova-content-shell .nova-input::placeholder { color: rgba(100, 116, 139, 0.65); }
+html:not(.dark) .nova-content-shell .nova-input:focus {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(99, 102, 241, 0.55);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12), 0 0 18px -6px rgba(99, 102, 241, 0.25);
+}
+
+/* 浅色业务容器统一玻璃质感 */
+html:not(.dark) .nova-content-shell [class*="backdrop-blur"],
+html:not(.dark) .nova-content-shell [class*="bg-white/"],
+html:not(.dark) .nova-content-shell [class*="bg-gray-50"],
+html:not(.dark) .nova-content-shell [class*="bg-gray-800/"] {
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 30px -20px rgba(79, 70, 229, 0.22);
+}
+html:not(.dark) .nova-content-shell [class*="rounded-xl"][class*="border"]:hover,
+html:not(.dark) .nova-content-shell [class*="rounded-2xl"][class*="border"]:hover {
+  border-color: rgba(99, 102, 241, 0.38);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px -20px rgba(79, 70, 229, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+html:not(.dark) .nova-content-shell header[class*="backdrop-blur"] {
+  border-bottom-color: rgba(99, 102, 241, 0.14);
+}
+html:not(.dark) .nova-content-shell [class*="bg-white/80"] { background-color: rgba(255, 255, 255, 0.56) !important; }
+html:not(.dark) .nova-content-shell [class*="bg-white/90"] { background-color: rgba(255, 255, 255, 0.68) !important; }
+html:not(.dark) .nova-content-shell [class*="bg-white/60"] { background-color: rgba(255, 255, 255, 0.56) !important; }
+html:not(.dark) .nova-content-shell [class*="bg-gray-800/50"] { background-color: rgba(255, 255, 255, 0.48) !important; }
+
+/* 浅色渐变按钮流光保持 */
+html:not(.dark) .nova-gradient-text {
+  background: linear-gradient(100deg, #2563eb 0%, #7c3aed 55%, #c026d3 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nova-shimmer 8s linear infinite;
+}
