@@ -44,6 +44,7 @@ class FaissIndexManager:
         self._loader = loader or self._load_from_pg
         self._indexes: "OrderedDict[str, _ProjectIndex]" = OrderedDict()
         self._build_lock = asyncio.Lock()
+        self._generations = {}
 
     @property
     def enabled(self) -> bool:
@@ -65,6 +66,7 @@ class FaissIndexManager:
 
     def invalidate(self, project_id: Any) -> None:
         """Mark a project index dirty; rebuilt lazily on next search."""
+        self._generations[str(project_id)] = self._generations.get(str(project_id), 0) + 1
         entry = self._indexes.get(str(project_id))
         if entry is not None:
             entry.dirty = True
@@ -126,7 +128,10 @@ class FaissIndexManager:
                 self._indexes.move_to_end(key)
                 return entry
             try:
+                _generation = self._generations.get(key, 0)
                 built = await self._build(project_id)
+                if built is not None and self._generations.get(key, 0) != _generation:
+                    built.dirty = True
             except Exception:
                 logger.exception("FAISS index build failed for project %s", key)
                 return None
@@ -167,7 +172,7 @@ class FaissIndexManager:
         norms[norms == 0] = 1.0
         vectors = vectors / norms
         index = faiss.IndexFlatIP(vectors.shape[1])
-        index.add(vectors)
+        await asyncio.to_thread(index.add, vectors)
         logger.info("Built FAISS index for project %s: %s chunks", project_id, len(ids))
         return _ProjectIndex(index=index, ids=ids, built_at=time.monotonic(), dirty=False)
 
@@ -185,7 +190,7 @@ class FaissIndexManager:
         )
         async with get_db_session() as session:
             result = await session.execute(stmt)
-            return [(row[0], list(row[1])) for row in result.all()]
+            return [(row[0], [float(x) for x in str(row[1]).strip("[]").split(",") if x.strip()] if isinstance(row[1], str) else list(row[1])) for row in result.all()]
 
 
 _manager: Optional[FaissIndexManager] = None
