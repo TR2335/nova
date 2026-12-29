@@ -106,6 +106,13 @@ class Settings(BaseSettings):
         default="text-embedding-ada-002", description="Embedding model name"
     )
     embedding_dimensions: int = Field(default=1536, description="Embedding vector dimensions")
+
+    # FAISS in-memory vector retrieval (scheme B; PostgreSQL remains source of truth)
+    faiss_enabled: bool = Field(default=False, description="Enable FAISS vector leg (env FAISS_ENABLED)")
+    faiss_overfetch: int = Field(default=4, description="FAISS overfetch multiplier before PG back-check (env FAISS_OVERFETCH)")
+    faiss_max_projects: int = Field(default=16, description="Max per-project FAISS indexes in memory, LRU (env FAISS_MAX_PROJECTS)")
+    faiss_rebuild_ttl_seconds: int = Field(default=300, description="FAISS index rebuild TTL seconds (env FAISS_REBUILD_TTL_SECONDS)")
+    faiss_max_chunks_per_project: int = Field(default=200000, description="Max chunks per project FAISS index; above this fall back to pgvector (env FAISS_MAX_CHUNKS_PER_PROJECT)")
     embedding_batch_size: int = Field(default=10, description="Embedding batch size (max 10 for Qwen3 compatibility)")
 
     # OpenAI-compatible settings
