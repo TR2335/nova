@@ -1,0 +1,153 @@
+========================================================================
+NOVA 项目环境需求清单（完整一套 —— 满足以下全部条目即可运行整个项目）
+整理日期：2026-11-30   适用范围：本副本 nova-main（根工程 + repos/ 15 个服务）
+========================================================================
+
+【0. 一句话结论】
+  一台 4核/8G 的 macOS、Linux 或 Windows(WSL2) 机器
+  + Docker + Docker Compose V2 + Git + 一个 LLM API Key
+  = 即可跑起全部服务的完整开发环境。
+  主机无需预装 Python / Node / Go —— 所有服务都在容器内运行。
+
+------------------------------------------------------------------------
+【1. 硬件要求】
+------------------------------------------------------------------------
+  CPU     ：>= 4 核（推荐 8 核）
+  内存    ：>= 8 GiB（推荐 16 GiB，全栈 + 镜像构建更流畅）
+  磁盘    ：>= 20 GiB 可用空间（Docker 镜像 + data/ 数据卷；推荐 40 GiB+）
+
+------------------------------------------------------------------------
+【2. 操作系统】
+------------------------------------------------------------------------
+  - macOS（推荐）/ Linux（推荐）
+  - Windows：必须启用 WSL2（Ubuntu 发行版），原生 Windows 不支持
+  - Bash 环境（nova.sh、scripts/*.sh 依赖；WSL2 内自带）
+
+------------------------------------------------------------------------
+【3. 必装基础软件（跑平台必需）】
+------------------------------------------------------------------------
+  工具                版本要求                          用途
+  ----------------    ------------------------------   ------------------
+  Docker Engine       >= 20.10（支持 compose v2）      运行全部服务容器
+  Docker Compose      V2（即 `docker compose` 子命令，  编排 docker-compose
+                      不是旧版 `docker-compose`）       三件套文件
+  Git                 任意近期版本                      获取代码
+
+  注：本副本不含 Makefile，不需要 make。
+
+------------------------------------------------------------------------
+【4. 按需安装的运行时（跑平台本身不需要）】
+------------------------------------------------------------------------
+  运行时              版本          什么时候才需要 / 安装方式
+  ----------------   ------------  ----------------------------------
+  Node.js             >= 18        本地运行 nova-cli / nova-widget-cli
+                                   （package.json engines 要求 >=18）；
+                                   小程序 src/ → tools/build.js 构建。
+                                   【本机已装 v24.13.0，满足】
+  Python              3.11         脱离容器本地调试后端服务时。
+                                   【已建 conda 环境 Workstation，满足】
+  Go                  —            构建 nova-device-agent：官方方式是
+                                   Docker 内构建（golang:1.22-alpine
+                                   多阶段编译），主机无需安装；仅脱离
+                                   Docker 裸构建时系统直装官方 .msi，
+                                   不建议进 conda（conda-forge 版本滞后）
+  Flutter SDK         3.x          开发 nova-widget-flutter 时
+  Xcode / Swift       15+ / 5.9+   开发 nova-widget-ios 时
+  微信开发者工具      最新          调试 nova-widget-miniprogram 时
+
+  说明：nova-web、nova-widget-js 的前端 dev server 同样在容器内启动
+  （容器内 yarn dev），主机不需要装 Node 也能跑完整栈。
+  本机现状：Node v24.13.0（原生）+ conda Workstation（Python 3.11）
+  已覆盖全部主机侧运行时需求。
+
+------------------------------------------------------------------------
+【5. 环境配置文件】
+------------------------------------------------------------------------
+  开发环境（必需）：
+      cp .env.dev.example .env.dev
+    - .env.dev 被全部服务以 env_file 引用，缺失则无法启动
+    - example 已含全部开发默认值（DB/Redis/端口/内部 URL/Vite 变量），
+      默认值开箱即用，开发环境无需手工修改
+
+  生产部署：
+      cp .env.example .env
+    生产必须修改的项：
+      - POSTGRES_PASSWORD        数据库密码
+      - SECRET_KEY               JWT/签名密钥
+      - WK_EXTERNAL_IP           WuKongIM 对外 IP
+      - WK_EXTERNAL_TCPADDR      WuKongIM 对外 TCP 地址
+      - WK_EXTERNAL_WSADDR       WuKongIM 对外 WebSocket 地址
+      - WK_EXTERNAL_WSSADDR      WuKongIM 对外 WSS（TLS）地址
+      - 域名 / SSL：由 ./nova.sh config 与 scripts/setup-ssl.sh 配置
+
+------------------------------------------------------------------------
+【6. 外部账号 / API Key】
+------------------------------------------------------------------------
+  必需：
+    - LLM 供应商 API Key（OpenAI / Anthropic / 通义千问等任意一家）
+      配置位置：管理后台「设置 → LLM 供应商」（数据库配置，不走 .env）
+
+  可选（按功能）：
+    - agentos profile        → 环境变量 OPENAI_API_KEY + OPENAI_BASE_URL
+    - nova-rag 本地嵌入/重排  → OPENAI_API_KEY 或 QWEN3_API_KEY
+                               （见 repos/nova-rag/.env.example，可选）
+    - 工具商店 store.nova.ai  → 需外网（仅在线商店功能）
+
+  无其他外部 SaaS 强依赖：
+    PostgreSQL(pgvector) / Redis / WuKongIM / Celery / Nginx+Certbot
+    全部随 docker compose 本地启动，离线内网也能跑核心链路。
+
+------------------------------------------------------------------------
+【7. 端口占用清单（开发环境，主机侧）】
+------------------------------------------------------------------------
+  必需端口：
+    5432    PostgreSQL
+    6379    Redis
+    5001    WuKongIM API（dev 映射）
+    5100    WuKongIM TCP
+    5200    WuKongIM WebSocket（浏览器/AI 流式直连）
+    5300    WuKongIM Admin
+    8000    nova-api（对外 API）
+    8003    nova-platform
+    8004    nova-workflow
+    8005    nova-plugin-runtime（插件调试 TCP）
+    8081    nova-ai
+    8085    nova-device-control
+    8090    nova-plugin-runtime
+    18082   nova-rag（dev 端口）
+    5173    nova-web（管理后台）
+    5174    nova-widget-js（访客组件）
+
+  按需端口（compose profiles）：
+    5555    Celery Flower        → --profile monitoring
+    8089    Adminer（DB 管理）    → --profile monitoring
+    7778    device-control AgentOS → --profile agentos（需 OPENAI_API_KEY）
+
+  仅容器内部、不占用主机：
+    8001    nova-api 内部 API（免鉴权，仅容器间访问）
+
+  生产另需：
+    80 / 443   Nginx + Certbot（HTTPS 证书签发与续期）
+
+------------------------------------------------------------------------
+【8. 满足以上后的启动与验证】
+------------------------------------------------------------------------
+  cp .env.dev.example .env.dev
+  docker compose --env-file .env.dev -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+  bash scripts/dev/init.sh        # 等待依赖 + 按序执行 7 个服务的数据库迁移
+  bash scripts/dev/summary.sh     # 查看运行状态摘要
+
+  验证：
+    浏览器打开 http://localhost:5173        → 管理后台
+    浏览器打开 http://localhost:5174        → 访客组件预览
+    ./nova.sh doctor                          → 生产环境体检
+    $local-services                          → AI 会话内检查本地服务状态
+
+  配套文档：
+    README.md                快速开始与仓库结构
+    docs/项目通读报告.md      全项目架构与链路导航
+    stream_usage_guide.md     流式协议 + NOVA 实现链路
+    AGENTS.md                 AI 协作工作流与硬性约束
+    .skills/                  8 个强制验证技能
+
+========================================================================

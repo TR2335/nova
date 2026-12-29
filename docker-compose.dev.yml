@@ -1,0 +1,464 @@
+name: nova-dev
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  DEBUG: ${DEBUG:-true}
+  WATCHFILES_FORCE_POLLING: "true"
+  POSTGRES_HOST: postgres
+  REDIS_HOST: redis
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
+
+x-backend-dev: &backend-dev
+  env_file:
+    - .env.dev
+  working_dir: /workspace
+  restart: unless-stopped
+
+services:
+  postgres:
+    env_file:
+      - .env.dev
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  redis:
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  wukongim:
+    env_file:
+      - .env.dev
+    environment:
+      WK_EXTERNAL_WSADDR: ${WK_EXTERNAL_WSADDR:-ws://127.0.0.1:5200}
+      WK_WEBHOOK_HTTPADDR: http://nova-api:8000/v1/integrations/wukongim/webhook
+    ports:
+      - "5001:5001"
+
+  nova-rag:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://redis:6379/2
+    volumes:
+      - ./repos/nova-rag:/workspace
+      - ./data/nova-rag/uploads:/workspace/uploads
+    ports:
+      - "${NOVA_RAG_PORT:-18082}:8082"
+    command:
+      - /app/.venv/bin/uvicorn
+      - src.rag_service.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8082"
+      - --reload
+
+  nova-rag-worker:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://redis:6379/2
+    volumes:
+      - ./repos/nova-rag:/workspace
+      - ./data/nova-rag/uploads:/workspace/uploads
+    command:
+      - /bin/sh
+      - -lc
+      - /app/.venv/bin/celery -A src.rag_service.tasks.celery_app worker --loglevel=info --hostname=worker@nova-rag-worker -Q document_processing,embedding,website_crawling,qa_processing,celery
+
+  nova-rag-beat:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://redis:6379/2
+    volumes:
+      - ./repos/nova-rag:/workspace
+      - ./data/nova-rag/uploads:/workspace/uploads
+    command:
+      - /bin/sh
+      - -lc
+      - /app/.venv/bin/celery -A src.rag_service.tasks.celery_app beat --loglevel=info
+
+  nova-ai:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://redis:6379/1
+      API_SERVICE_URL: http://nova-api:8000
+      API_INTERNAL_SERVICE_URL: http://nova-api:8001
+      RAG_SERVICE_URL: http://nova-rag:8082
+      WORKFLOW_SERVICE_URL: http://nova-workflow:8000
+      PLUGIN_RUNTIME_URL: http://nova-plugin-runtime:8090
+      DEVICE_CONTROL_SERVICE_URL: http://nova-device-control:8085
+    volumes:
+      - ./repos/nova-ai:/workspace
+      - ./data/skills:/data/skills
+    ports:
+      - "${NOVA_AI_PORT:-8081}:8081"
+    command:
+      - /app/.venv/bin/uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8081"
+      - --reload
+
+  nova-plugin-runtime:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      AI_SERVICE_URL: http://nova-ai:8081
+    volumes:
+      - ./repos/nova-plugin-runtime:/workspace
+      - ./data/plugins:/var/lib/nova/plugins
+      - plugin-socket:/var/run/nova
+    ports:
+      - "${NOVA_PLUGIN_RUNTIME_PORT:-8090}:8090"
+      - "8005:8005"
+    command:
+      - /app/.venv/bin/uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8090"
+      - --reload
+
+  nova-device-control:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://redis:6379/3
+      AI_SERVICE_URL: http://nova-ai:8081
+      API_SERVICE_URL: http://nova-api:8000
+    volumes:
+      - ./repos/nova-device-control:/workspace
+      - ./data/nova-device-control/screenshots:/var/lib/nova/device-control/screenshots
+    ports:
+      - "${NOVA_DEVICE_CONTROL_PORT:-8085}:8085"
+    command:
+      - /app/.venv/bin/uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8085"
+      - --reload
+
+  nova-platform:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://redis:6379/0
+      API_BASE_URL: http://nova-api:8000
+    volumes:
+      - ./repos/nova-platform:/workspace
+    ports:
+      - "${NOVA_PLATFORM_PORT:-8003}:8003"
+    command:
+      - /app/.venv/bin/uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8003"
+      - --reload
+
+  nova-workflow:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://redis:6379/2
+      AI_SERVICE_URL: http://nova-ai:8081
+      ALLOWED_ORIGINS: '["*"]'
+    volumes:
+      - ./repos/nova-workflow:/workspace
+    ports:
+      - "${NOVA_WORKFLOW_PORT:-8004}:8000"
+    command:
+      - /app/.venv/bin/uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+
+  nova-workflow-worker:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://redis:6379/2
+      AI_SERVICE_URL: http://nova-ai:8081
+      ALLOWED_ORIGINS: '["*"]'
+    volumes:
+      - ./repos/nova-workflow:/workspace
+    command:
+      - /bin/sh
+      - -lc
+      - /app/.venv/bin/celery -A celery_app.celery worker --loglevel=info -Q workflow
+
+  nova-api:
+    <<: *backend-dev
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://redis:6379/0
+      INTERNAL_SERVICE_HOST: 0.0.0.0
+      PLATFORM_SERVICE_URL: http://nova-platform:8003
+      AI_SERVICE_URL: http://nova-ai:8081
+      RAG_SERVICE_URL: http://nova-rag:8082
+      PLUGIN_RUNTIME_URL: http://nova-plugin-runtime:8090
+      DEVICE_CONTROL_SERVICE_URL: http://nova-device-control:8085
+      WORKFLOW_SERVICE_URL: http://nova-workflow:8000
+      WUKONGIM_SERVICE_URL: http://wukongim:5001
+      WUKONGIM_ENABLED: "true"
+    volumes:
+      - ./repos/nova-api:/workspace
+      - ./data/nova-api/uploads:/workspace/uploads
+    ports:
+      - "${NOVA_API_PORT:-8000}:8000"
+    command:
+      - /bin/sh
+      - -lc
+      - >
+        /app/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload &
+        /app/.venv/bin/uvicorn app.internal:internal_app --host 0.0.0.0 --port 8001 --reload &
+        wait
+
+  nova-web:
+    image: nginx:alpine
+    working_dir: /usr/share/nginx/html
+    restart: unless-stopped
+    volumes:
+      - ./repos/nova-web/dist:/usr/share/nginx/html:ro
+      - ./repos/nova-web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${NOVA_WEB_PORT:-5173}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  nova-widget-js:
+    image: nginx:alpine
+    working_dir: /usr/share/nginx/html
+    restart: unless-stopped
+    volumes:
+      - ./repos/nova-widget-js/dist:/usr/share/nginx/html:ro
+      - ./repos/nova-widget-js/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${NOVA_WIDGET_PORT:-5174}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  nova-celery-flower:
+    env_file:
+      - .env.dev
+    ports:
+      - "5555:5555"
+    profiles:
+      - monitoring
+
+  adminer:
+    image: adminer:latest
+    container_name: nova-dev-adminer
+    ports:
+      - "8089:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - monitoring
+    restart: unless-stopped
+
+  nova-device-control-agentos:
+    build:
+      context: ./repos/nova-device-control
+      dockerfile: Dockerfile.agentos
+    container_name: nova-dev-device-control-agentos
+    env_file:
+      - .env.dev
+    environment:
+      AGENTOS_ENABLED: "true"
+      AGENTOS_PORT: 7778
+      AGENTOS_HOST: 0.0.0.0
+      PLANNING_MODEL: gpt-4o
+      GROUNDING_MODEL: openai
+      MAX_AGENT_ROUNDS: 20
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
+      REDIS_URL: redis://redis:6379/0
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "7778:7778"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    profiles:
+      - agentos
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:7778/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  migrate-api:
+    image: ghcr.io/novaai/nova/nova-api:latest
+    env_file:
+      - .env.dev
+    environment:
+      <<: *backend-env
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
+      REDIS_URL: redis://redis:6379/0
+      PLATFORM_SERVICE_URL: http://nova-platform:8003
+      AI_SERVICE_URL: http://nova-ai:8081
+      RAG_SERVICE_URL: http://nova-rag:8082
+      PLUGIN_RUNTIME_URL: http://nova-plugin-runtime:8090
+      DEVICE_CONTROL_SERVICE_URL: http://nova-device-control:8085
+      WORKFLOW_SERVICE_URL: http://nova-workflow:8000
+      WUKONGIM_SERVICE_URL: http://wukongim:5001
+    working_dir: /workspace
+    volumes:
+      - ./repos/nova-api:/workspace
+    command:
+      - /app/.venv/bin/alembic
+      - upgrade
+      - head
+
+  migrate-ai:
+    image: ghcr.io/novaai/nova/nova-ai:latest
+    env_file:
+      - .env.dev
+    environment:
+      <<: *backend-env
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
+      REDIS_URL: redis://redis:6379/1
+      API_SERVICE_URL: http://nova-api:8000
+      API_INTERNAL_SERVICE_URL: http://nova-api:8001
+      RAG_SERVICE_URL: http://nova-rag:8082
+      WORKFLOW_SERVICE_URL: http://nova-workflow:8000
+      PLUGIN_RUNTIME_URL: http://nova-plugin-runtime:8090
+      DEVICE_CONTROL_SERVICE_URL: http://nova-device-control:8085
+    working_dir: /workspace
+    volumes:
+      - ./repos/nova-ai:/workspace
+    command:
+      - /app/.venv/bin/alembic
+      - upgrade
+      - head
+
+  migrate-rag:
+    image: ghcr.io/novaai/nova/nova-rag:latest
+    env_file:
+      - .env.dev
+    environment:
+      <<: *backend-env
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
+      REDIS_URL: redis://redis:6379/2
+    working_dir: /workspace
+    volumes:
+      - ./repos/nova-rag:/workspace
+      - ./data/nova-rag/uploads:/workspace/uploads
+    command:
+      - /app/.venv/bin/alembic
+      - upgrade
+      - head
+
+  migrate-platform:
+    image: ghcr.io/novaai/nova/nova-platform:latest
+    env_file:
+      - .env.dev
+    environment:
+      <<: *backend-env
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
+      REDIS_URL: redis://redis:6379/0
+      API_BASE_URL: http://nova-api:8000
+    working_dir: /workspace
+    volumes:
+      - ./repos/nova-platform:/workspace
+    command:
+      - /app/.venv/bin/alembic
+      - upgrade
+      - head
+
+  migrate-workflow:
+    image: ghcr.io/novaai/nova/nova-workflow:latest
+    env_file:
+      - .env.dev
+    environment:
+      <<: *backend-env
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
+      REDIS_URL: redis://redis:6379/2
+      AI_SERVICE_URL: http://nova-ai:8081
+    working_dir: /workspace
+    volumes:
+      - ./repos/nova-workflow:/workspace
+    command:
+      - /app/.venv/bin/alembic
+      - upgrade
+      - head
+
+  migrate-plugin:
+    image: ghcr.io/novaai/nova/nova-plugin-runtime:latest
+    env_file:
+      - .env.dev
+    environment:
+      <<: *backend-env
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
+      AI_SERVICE_URL: http://nova-ai:8081
+    working_dir: /workspace
+    volumes:
+      - ./repos/nova-plugin-runtime:/workspace
+      - ./data/plugins:/var/lib/nova/plugins
+      - plugin-socket:/var/run/nova
+    command:
+      - /app/.venv/bin/alembic
+      - upgrade
+      - head
+
+  migrate-device:
+    image: ghcr.io/novaai/nova/nova-device-control:latest
+    env_file:
+      - .env.dev
+    environment:
+      <<: *backend-env
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD:-nova}@postgres:5432/${POSTGRES_DB:-nova}
+      REDIS_URL: redis://redis:6379/3
+      AI_SERVICE_URL: http://nova-ai:8081
+      API_SERVICE_URL: http://nova-api:8000
+    working_dir: /workspace
+    volumes:
+      - ./repos/nova-device-control:/workspace
+      - ./data/nova-device-control/screenshots:/var/lib/nova/device-control/screenshots
+    command:
+      - /app/.venv/bin/alembic
+      - upgrade
+      - head

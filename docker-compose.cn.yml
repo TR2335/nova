@@ -1,0 +1,69 @@
+# Docker Compose override for China network environment
+# This file overrides image sources to use Alibaba Cloud Container Registry (ACR)
+# for faster image pulling in mainland China.
+#
+# Usage: ./nova.sh install --cn
+#
+# This file is part of the project and can be manually edited if needed.
+
+name: nova-suite
+
+services:
+  # Infrastructure services - using Alibaba Cloud mirrors
+  postgres:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/pgvector:pg16
+
+  redis:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/redis:7-alpine
+
+  # wukongim
+  wukongim:
+    image: registry.cn-shanghai.aliyuncs.com/wukongim/wukongim:v2.2.5-20260422
+
+  # NOVA application services - using Alibaba Cloud ACR
+  nova-rag-worker:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-rag:latest
+
+  nova-rag-beat:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-rag:latest
+
+  nova-celery-flower:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/flower:2.0
+
+  nova-rag:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-rag:latest
+
+  nova-ai:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-ai:latest
+
+  nova-api:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-api:latest
+
+  nova-plugin-runtime:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-plugin-runtime:latest
+
+  nova-device-control:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-device-control:latest
+    
+  nova-platform:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-platform:latest
+
+  nova-workflow:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-workflow:latest
+
+  nova-workflow-worker:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-workflow:latest
+
+  nova-web:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-web:latest
+
+  nova-widget-js:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nova-widget-js:latest
+
+  # Nginx and Certbot services - using Alibaba Cloud mirrors
+  nginx:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/nginx:alpine
+
+  certbot:
+    image: registry.cn-shanghai.aliyuncs.com/novaai/certbot:latest
+
