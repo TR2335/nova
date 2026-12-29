@@ -42,7 +42,9 @@ class FakeVectorStore:
 
 def make_service(monkeypatch, faiss_enabled, manager):
     service = search_module.SearchService.__new__(search_module.SearchService)
-    service.settings = SimpleNamespace(faiss_enabled=faiss_enabled, faiss_overfetch=4)
+    service.settings = SimpleNamespace(
+        faiss_enabled=faiss_enabled, faiss_overfetch=4, answer_min_score=0.0
+    )
     service.vector_store_service = FakeVectorStore()
 
     async def fake_embedding_service(project_id):
@@ -50,6 +52,12 @@ def make_service(monkeypatch, faiss_enabled, manager):
 
     monkeypatch.setattr(
         search_module, "get_embedding_service_for_project", fake_embedding_service
+    )
+    async def fake_denied_file_ids(*args, **kwargs):
+        return set()
+
+    monkeypatch.setattr(
+        search_module, "get_denied_file_ids", fake_denied_file_ids
     )
     monkeypatch.setattr(
         faiss_manager_module, "get_faiss_index_manager", lambda: manager
