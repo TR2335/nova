@@ -134,6 +134,9 @@ RUN pip install --no-deps --no-cache-dir --retries 15 --timeout 120 -i https://m
 RUN pip install --no-deps --no-cache-dir --retries 15 --timeout 120 -i https://mirrors.aliyun.com/pypi/simple/ pytest-mock==3.15.1 pytest-xdist==3.8.0 python-dateutil==2.9.0.post0 python-docx==1.2.0 python-dotenv==1.2.1 python-iso639==2025.11.16 python-magic==0.4.27 python-multipart==0.0.6 python-oxmsg==0.0.2 pytz==2025.2 pyyaml==6.0.3 rank-bm25==0.2.2 rapidfuzz==3.14.3 redis==5.3.1 referencing==0.37.0 regex==2026.1.15 requests==2.32.5 requests-toolbelt==1.0.0 rich==14.3.1 rpds-py==0.30.0 rtree==1.4.1 scipy==1.17.0 shapely==2.1.2 shellingham==1.5.4 six==1.17.0 sniffio==1.3.1 snowballstemmer==2.2.0 socksio==1.0.0 soupsieve==2.8.3 sqlalchemy==2.0.46 starlette==0.50.0 structlog==23.3.0 tenacity==9.1.2 testcontainers==3.7.1
 RUN pip install --no-deps --no-cache-dir --retries 15 --timeout 120 -i https://mirrors.aliyun.com/pypi/simple/ tf-playwright-stealth==1.2.0 tiktoken==0.12.0 tokenizers==0.22.2 tornado==6.5.4 tqdm==4.67.1 trimesh==4.11.1 typer-slim==0.21.1 typing-extensions==4.15.0 typing-inspect==0.9.0 typing-inspection==0.4.2 tzdata==2025.3 tzlocal==5.3.1 unstructured==0.18.27 unstructured-client==0.42.8 urllib3==2.6.3 uuid-utils==0.14.0 uvicorn==0.24.0.post1 uvloop==0.22.1 vine==5.1.0 virtualenv==20.36.1 watchfiles==1.1.1 wcwidth==0.5.0 webencodings==0.5.1 websockets==16.0 wrapt==2.0.1 xxhash==3.6.0 yarl==1.22.0 zipp==3.23.0 zstandard==0.25.0
 
+# FAISS production retrieval deps (see builder stage note)
+RUN pip install --no-cache-dir faiss-cpu==1.8.0 scikit-learn==1.5.2 threadpoolctl==3.5.0
+
 # Install Playwright browsers
 RUN echo 'SKIP playwright install (offline dev build)'
 
