@@ -78,6 +78,41 @@ class SearchService:
 
             # Resolve project-scoped embedding service and perform per-project similarity search
             embedding_service = await get_embedding_service_for_project(project_id)
+            # FAISS vector leg (scheme B): same neural embedding, PG back-check.
+            # Any failure falls through to the pgvector path below.
+            if getattr(self.settings, "faiss_enabled", False):
+                _hits = None
+                try:
+                    from .faiss_index_manager import get_faiss_index_manager
+
+                    _query_vec = await embedding_service.embeddings_client.aembed_query(query)
+                    _overfetch = max(1, int(getattr(self.settings, "faiss_overfetch", 4)))
+                    _hits = await get_faiss_index_manager().search(project_id, _query_vec, limit * _overfetch)
+                except Exception:
+                    logger.exception("FAISS vector leg failed; falling back to pgvector")
+                if _hits:
+                    _results = []
+                    for _chunk_id, _score in _hits:
+                        if _score < min_score:
+                            continue
+                        try:
+                            _doc_uuid = UUID(str(_chunk_id))
+                        except Exception:
+                            continue
+                        _info = await self._get_document_info(_doc_uuid, project_id)
+                        if not _info:
+                            continue
+                        if collection_id and _info.get("collection_id") != collection_id:
+                            continue
+                        _meta = dict(_info.get("metadata", {}) or {})
+                        _meta["faiss"] = True
+                        _results.append(SearchResult(document_id=_doc_uuid, file_id=_info["file_id"], collection_id=_info.get("collection_id"), relevance_score=float(_score), content_preview=self._create_content_preview(_info.get("content")), document_title=_info.get("document_title", "Unknown Document"), metadata=_meta, created_at=_info["created_at"]))
+                        if len(_results) >= limit:
+                            break
+                    _results = filter_results_by_file_ids(_results, denied_file_ids)
+                    if _results:
+                        self._attach_citations(_results, query)
+                        return SearchResponse(results=_results, search_metadata=SearchMetadata(query=query, total_results=len(_results), returned_results=len(_results), search_time_ms=int((time.time() - start_time) * 1000), filters_applied=filters, search_type="faiss_semantic", **self._refusal_fields(_results)))
             vector_results = await self.vector_store_service.similarity_search_for_project(
                 query=query,
                 project_key=str(project_id),
@@ -471,7 +506,7 @@ class SearchService:
                 returned_results=len(final_docs),
                 search_time_ms=search_time_ms,
                 filters_applied=filters,
-                search_type="hybrid_rrf",
+                search_type="faiss_hybrid_rrf" if any((d.metadata or {}).get("faiss") for d in final_docs) else "hybrid_rrf",
                 rerank_applied=rerank_applied,
                 **self._refusal_fields(final_docs, confidence),
             )
@@ -657,6 +692,7 @@ class SearchService:
                 document, file = row
                 return {
                     "file_id": document.file_id,
+                    "content": document.content,
                     "collection_id": document.collection_id,
                     "document_title": document.document_title,
                     "content_type": document.content_type,
