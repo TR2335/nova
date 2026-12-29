@@ -80,7 +80,7 @@ class SearchService:
             embedding_service = await get_embedding_service_for_project(project_id)
             # FAISS vector leg (scheme B): same neural embedding, PG back-check.
             # Any failure falls through to the pgvector path below.
-            if getattr(self.settings, "faiss_enabled", False):
+            if getattr(self.settings, "faiss_enabled", False) and not filters:
                 _hits = None
                 try:
                     from .faiss_index_manager import get_faiss_index_manager
@@ -104,9 +104,11 @@ class SearchService:
                             continue
                         if collection_id and _info.get("collection_id") != collection_id:
                             continue
+                        if _info.get("file_id") in denied_file_ids:
+                            continue
                         _meta = dict(_info.get("metadata", {}) or {})
                         _meta["faiss"] = True
-                        _results.append(SearchResult(document_id=_doc_uuid, file_id=_info["file_id"], collection_id=_info.get("collection_id"), relevance_score=float(_score), content_preview=self._create_content_preview(_info.get("content")), document_title=_info.get("document_title", "Unknown Document"), metadata=_meta, created_at=_info["created_at"]))
+                        _results.append(SearchResult(document_id=_doc_uuid, file_id=_info["file_id"], collection_id=_info.get("collection_id"), relevance_score=max(0.0, min(1.0, float(_score))), content_preview=self._create_content_preview(_info.get("content")), document_title=_info.get("document_title", "Unknown Document"), metadata=_meta, content_type=_info.get("content_type"), chunk_index=_info.get("chunk_index"), page_number=_info.get("page_number"), section_title=_info.get("section_title"), tags=_info.get("tags") or [], created_at=_info["created_at"]))
                         if len(_results) >= limit:
                             break
                     _results = filter_results_by_file_ids(_results, denied_file_ids)
