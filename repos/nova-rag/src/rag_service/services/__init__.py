@@ -52,6 +52,11 @@ from . import (
     crawler,
     rate_limit,
     circuit_breaker,
+    retrieval,
+    enhancement_pipeline,
+    retrieval_metrics,
+    pg_hybrid,
+    enhancement_adapter,
 )
 
 _LAZY_MODULES = {"faiss_store", "hybrid_retriever", "e2e_pipeline", "faiss_index_manager"}
@@ -110,4 +115,9 @@ __all__ = [
     "e2e_pipeline",
     "rate_limit",
     "circuit_breaker",
+    "retrieval",
+    "enhancement_pipeline",
+    "retrieval_metrics",
+    "pg_hybrid",
+    "enhancement_adapter",
 ]
